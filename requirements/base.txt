@@ -1,0 +1,37 @@
+# Django and DRF
+Django==5.2.8
+djangorestframework==3.16.1
+drf-spectacular==0.28.0
+
+# Database
+psycopg[binary]==3.2.13
+
+# Configuration
+django-environ==0.12.0
+redis==5.2.1
+
+# CORS
+django-cors-headers==4.7.0
+
+# Filtering
+django-filter==25.1
+
+# Celery and Redis
+celery==5.4.0
+redis==5.2.1
+
+# JWT
+PyJWT==2.10.1
+
+# Signing
+itsdangerous==2.2.0
+
+# Structured logging
+structlog==25.4.0
+
+# Rate limiting
+django-ratelimit==4.1.0
+
+# Storage
+Pillow==11.3.0
+boto3==1.37.28
