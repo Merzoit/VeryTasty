@@ -27,7 +27,7 @@ def build_order_message(order, *, name, phone, persons, payment_method, comment)
         f"Тип: {'ДОСТАВКА' if order.fulfillment == 'delivery' else 'САМОВЫВОЗ'}",
     ]
     if order.fulfillment == 'delivery':
-        lines += [f'Адрес: {order.delivery_address}', f'Доставка: {order.delivery_fee:.2f} р.']
+        lines += [f'Адрес: {order.delivery_address}', f'Зона: {order.delivery_zone_name}', f'Доставка: {order.delivery_fee:.2f} р.']
     lines += ['', 'Детали заказа']
     subtotal = Decimal('0')
     for item in order.items.select_related('menu_item'):

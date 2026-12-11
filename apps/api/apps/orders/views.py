@@ -59,6 +59,7 @@ def create_order(request):
             loyalty_points=request.data.get('loyalty_points') or 0,
             fulfillment=request.data.get('fulfillment', 'pickup'),
             delivery_address=request.data.get('delivery_address', ''),
+            delivery_address_token=request.data.get('delivery_address_token', ''),
             expected_delivery_fee=request.data.get('expected_delivery_fee'),
         )
 

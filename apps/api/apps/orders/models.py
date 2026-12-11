@@ -1,4 +1,33 @@
+import unicodedata
+
 from django.db import models
+
+
+class DeliveryZone(models.Model):
+    KIND_CHOICES = [('locality', 'Город / населённый пункт'), ('district', 'Район Москвы')]
+    name = models.CharField('Название', max_length=120)
+    name_key = models.CharField(max_length=180, editable=False)
+    kind = models.CharField('Тип', max_length=10, choices=KIND_CHOICES, default='locality')
+    fee = models.DecimalField('Стоимость доставки', max_digits=10, decimal_places=2)
+    is_active = models.BooleanField('Доставка доступна', default=False)
+
+    class Meta:
+        ordering = ['name', 'pk']
+        constraints = [
+            models.UniqueConstraint(fields=['name_key', 'kind'], name='delivery_zone_name_kind_unique'),
+            models.CheckConstraint(condition=models.Q(fee__gte=0), name='delivery_zone_fee_nonnegative'),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @staticmethod
+    def normalize_name(name):
+        return ' '.join(unicodedata.normalize('NFKC', name).casefold().replace('ё', 'е').split())
+
+    def save(self, *args, **kwargs):
+        self.name_key = self.normalize_name(self.name)
+        super().save(*args, **kwargs)
 
 
 class Request(models.Model):
@@ -35,6 +64,7 @@ class Request(models.Model):
     fulfillment = models.CharField(max_length=10, default='pickup')
     delivery_address = models.CharField(max_length=500, blank=True, default='')
     delivery_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    delivery_zone_name = models.CharField(max_length=120, blank=True, default='', db_default='')
     created_at = models.DateTimeField('Дата создания', auto_now_add=True)
     updated_at = models.DateTimeField('Дата изменения', auto_now=True)
 

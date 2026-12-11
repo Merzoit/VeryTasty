@@ -10,7 +10,8 @@ import { applyPromoDiscount, formatPhone, formatPrice, formatPromoDiscount, norm
 import { createOrder } from '@/lib/api-client';
 import { LoginModal } from '@/components/ui/LoginModal';
 import Link from 'next/link';
-import { DeliverySettings, deliveryFee, getDeliverySettings } from '@/lib/delivery';
+import type { DeliveryQuote } from '@/lib/delivery';
+import DeliveryAddressField from '@/components/delivery/DeliveryAddressField';
 import type { Promotion } from '@/lib/types';
 
 const PAYMENT_METHODS = [
@@ -34,8 +35,7 @@ export default function CheckoutPage() {
   const [fulfillment, setFulfillment] = useState('pickup');
   const [address, setAddress] = useState('');
   const [persons, setPersons] = useState(1);
-  const [deliverySettings, setDeliverySettings] = useState<DeliverySettings | null>(null);
-  const [deliveryError, setDeliveryError] = useState(false);
+  const [deliveryQuote, setDeliveryQuote] = useState<DeliveryQuote | null>(null);
   const [useLoyaltyPoints, setUseLoyaltyPoints] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [selectedPromoId, setSelectedPromoId] = useState<number | null>(null);
@@ -54,16 +54,10 @@ export default function CheckoutPage() {
   const discountedTotal = applyPromoDiscount(total, selectedPromo);
   const maxDeductible = Math.min(loyaltyBalance, discountedTotal);
   const loyaltyDiscount = useLoyaltyPoints ? maxDeductible : 0;
-  const shipping = fulfillment === 'delivery' && deliverySettings ? deliveryFee(discountedTotal, deliverySettings) : 0;
+  const deliveryReady = !!deliveryQuote?.available && deliveryQuote.address === address;
+  const shipping = fulfillment === 'delivery' && deliveryReady ? Number(deliveryQuote?.fee) : 0;
   const finalTotal = Math.round((Math.max(0, discountedTotal - loyaltyDiscount) + shipping) * 100) / 100;
   const promoDiscount = Math.max(0, total - discountedTotal);
-
-  const loadDelivery = () => {
-    setDeliveryError(false);
-    getDeliverySettings().then(setDeliverySettings).catch(() => setDeliveryError(true));
-  };
-
-  useEffect(() => { loadDelivery(); }, []);
 
   useEffect(() => {
     if (!user || contactsFilled) return;
@@ -108,8 +102,8 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (fulfillment === 'delivery' && !deliverySettings) {
-      addToast({ message: 'Не удалось рассчитать доставку. Повторите загрузку тарифов.', type: 'error' });
+    if (fulfillment === 'delivery' && !deliveryReady) {
+      addToast({ message: deliveryQuote?.message || 'Выберите адрес из подсказок и дождитесь проверки доставки.', type: 'error' });
       return;
     }
     if (fulfillment === 'delivery' && !address.trim()) {
@@ -131,6 +125,7 @@ export default function CheckoutPage() {
         channel: 'web',
         fulfillment,
         delivery_address: fulfillment === 'delivery' ? address.trim() : '',
+        delivery_address_token: fulfillment === 'delivery' ? deliveryQuote?.address_token : undefined,
         expected_delivery_fee: shipping.toFixed(2),
         promotion_id: selectedPromo ? selectedPromo.id : null,
         guest_name: name.trim(),
@@ -141,7 +136,7 @@ export default function CheckoutPage() {
       addToast({ message: 'Заявка отправлена! Мы свяжемся с вами.', type: 'success' });
       clear();
     } catch (error) {
-      if (fulfillment === 'delivery') loadDelivery();
+      if (fulfillment === 'delivery') setDeliveryQuote(null);
       addToast({ message: error instanceof Error ? error.message : 'Не удалось отправить заявку.', type: 'error' });
     } finally {
       setIsSubmitting(false);
@@ -279,8 +274,7 @@ export default function CheckoutPage() {
                 <label><input type="radio" name="fulfillment" checked={fulfillment === 'pickup'} onChange={() => setFulfillment('pickup')} /> Самовывоз</label>
                 <label><input type="radio" name="fulfillment" checked={fulfillment === 'delivery'} onChange={() => setFulfillment('delivery')} /> Доставка</label>
               </div>
-              {fulfillment === 'delivery' && <label className="block text-text-primary">Адрес доставки<input required value={address} onChange={(e) => setAddress(e.target.value)} maxLength={500} placeholder="Улица, дом, квартира" className="mt-2 w-full rounded-2xl border border-border bg-bg-light px-4 py-3 text-text-primary" /><span className="mt-2 block text-sm text-text-secondary">{deliverySettings ? (shipping === 0 ? 'Доставка бесплатно' : `Доставка ${formatPrice(shipping)}`) : 'Загружаем стоимость доставки…'}</span></label>}
-              {fulfillment === 'delivery' && deliveryError && <p role="alert" className="text-error">Не удалось загрузить тарифы. <button type="button" className="underline" onClick={loadDelivery}>Повторить</button></p>}
+              {fulfillment === 'delivery' && <DeliveryAddressField value={address} quote={deliveryQuote} onChange={setAddress} onQuoteChange={setDeliveryQuote} />}
               <label className="block text-text-primary">Количество персон<input type="number" min="1" max="100" required value={persons} onChange={(e) => setPersons(Number(e.target.value))} className="mt-2 block w-28 rounded-xl border border-border bg-bg-light px-3 py-2 text-text-primary" /></label>
             </fieldset>
 <h2 className="mb-4 text-lg font-bold text-text-primary">Контакты</h2>
@@ -324,7 +318,7 @@ export default function CheckoutPage() {
           <div className="space-y-4 rounded-3xl bg-bg-dark p-5 text-on-dark shadow-xl">
             <h2 className="text-lg font-bold">Итого</h2>
             <div className="space-y-3 text-small">
-              {fulfillment === 'delivery' && <Row label="Доставка" value={deliverySettings ? shipping === 0 ? 'Бесплатно' : formatPrice(shipping) : 'Расчёт…'} />}
+              {fulfillment === 'delivery' && <Row label="Доставка" value={deliveryReady ? shipping === 0 ? 'Бесплатно' : formatPrice(shipping) : deliveryQuote ? 'Недоступна' : 'Уточните адрес'} />}
               <Row label="Блюда" value={formatPrice(total)} muted={promoDiscount > 0} />
               {selectedPromo && promoDiscount > 0 && (
                 <Row label={`Акция «${selectedPromo.title}»`} value={`−${formatPrice(promoDiscount)}`} accent />
@@ -336,7 +330,7 @@ export default function CheckoutPage() {
 
             <div className="flex items-center justify-between border-t border-white/10 pt-4">
               <span className="text-small text-on-dark-muted">К оплате</span>
-              <span className="text-2xl font-bold">{formatPrice(finalTotal)}</span>
+              <span className="text-2xl font-bold">{fulfillment === 'delivery' && !deliveryReady ? '—' : formatPrice(finalTotal)}</span>
             </div>
 
             {user && loyaltyBalance > 0 && (
@@ -386,10 +380,10 @@ export default function CheckoutPage() {
 
             <button
               type="submit"
-              disabled={isSubmitting || (fulfillment === 'delivery' && !deliverySettings)}
+              disabled={isSubmitting || (fulfillment === 'delivery' && !deliveryReady)}
               className="w-full rounded-2xl bg-on-dark py-4 text-body font-bold text-bg-dark hover:opacity-90 disabled:opacity-50"
             >
-              {isSubmitting ? 'Отправка...' : `Отправить · ${formatPrice(finalTotal)}`}
+              {isSubmitting ? 'Отправка...' : fulfillment === 'delivery' && !deliveryReady ? 'Уточните адрес доставки' : `Отправить · ${formatPrice(finalTotal)}`}
             </button>
             <p className="text-center text-caption text-on-dark-muted">
               Заявка сохранится в панели, даже если мессенджер недоступен

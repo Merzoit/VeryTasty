@@ -21,6 +21,7 @@ db.sqlite3-journal
 .env.production
 .sms_ru_key
 .smsc_key
+.dadata_key
 
 # IDE
 .vscode/

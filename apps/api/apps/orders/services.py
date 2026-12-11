@@ -37,6 +37,7 @@ def create_request(
     payment_method='cash',
     fulfillment='pickup',
     delivery_address='',
+    delivery_address_token='',
     expected_delivery_fee=None,
 ):
     """
@@ -85,11 +86,21 @@ def create_request(
     if promotion:
         order.total_preview = _apply_promotion(order.total_preview, promotion)
 
-    from .delivery import calculate_delivery_fee
-
     order.fulfillment = fulfillment
-    order.delivery_address = delivery_address.strip() if fulfillment == 'delivery' else ''
-    order.delivery_fee = calculate_delivery_fee(order.total_preview) if fulfillment == 'delivery' else Decimal('0.00')
+    order.delivery_fee = Decimal('0.00')
+    if fulfillment == 'delivery':
+        from .address_lookup import read_confirmed_address
+        from .zones import resolve_delivery_zone
+
+        confirmed = read_confirmed_address(delivery_address_token)
+        if delivery_address.strip() != confirmed['address']:
+            raise ValidationError({'delivery_address': 'Адрес изменён. Выберите его из подсказок ещё раз.'})
+        zone = resolve_delivery_zone(confirmed, lock=True)
+        if not zone:
+            raise ValidationError({'delivery_address': 'Мы не доставляем в эту зону. Выберите самовывоз.'})
+        order.delivery_address = confirmed['address']
+        order.delivery_zone_name = zone.name
+        order.delivery_fee = zone.fee
     if expected_delivery_fee is not None:
         try:
             quoted_fee = Decimal(str(expected_delivery_fee))
@@ -121,7 +132,7 @@ def create_request(
             order.comment = f'{order.comment}\n{bonus_line}'.strip() if order.comment else bonus_line
 
     order.total_preview += order.delivery_fee
-    order.save(update_fields=['total_preview', 'comment', 'fulfillment', 'delivery_address', 'delivery_fee'])
+    order.save(update_fields=['total_preview', 'comment', 'fulfillment', 'delivery_address', 'delivery_fee', 'delivery_zone_name'])
     from apps.notifications.max_orders import enqueue_order
 
     enqueue_order(

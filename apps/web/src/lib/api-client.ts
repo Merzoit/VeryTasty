@@ -389,6 +389,7 @@ export async function createOrder(data: {
   payment_method?: string;
   fulfillment?: string;
   delivery_address?: string;
+  delivery_address_token?: string;
   expected_delivery_fee?: string;
 }): Promise<OrderType> {
   return apiRequest<OrderType>('/orders/create/', {

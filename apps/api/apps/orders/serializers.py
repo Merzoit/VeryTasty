@@ -47,6 +47,7 @@ class RequestSerializer(serializers.ModelSerializer):
             'fulfillment',
             'delivery_address',
             'delivery_fee',
+            'delivery_zone_name',
             'comment',
             'channel',
             'created_at',

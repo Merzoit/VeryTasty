@@ -13,7 +13,7 @@ try {
     $env:DJANGO_SETTINGS_MODULE = 'api.settings.local'
     Invoke-Checked $python @('manage.py', 'check')
     Invoke-Checked $python @('manage.py', 'makemigrations', '--check', '--dry-run')
-    Invoke-Checked $python @('manage.py', 'test', 'apps.auth.test_browser_demo', 'apps.auth.test_demo_otp', '--noinput')
+    Invoke-Checked $python @('manage.py', 'test', 'apps.auth.test_browser_demo', 'apps.auth.test_demo_otp', 'apps.orders.test_delivery_zones', '--noinput')
 } finally {
     $env:DJANGO_SETTINGS_MODULE = $previousSettings
     Pop-Location
