@@ -99,8 +99,6 @@ export interface Request {
   fulfillment?: string;
   delivery_address?: string;
   delivery_fee?: string;
-  payment_method?: string;
-  payment_status?: string;
   comment: string;
   channel: string;
   created_at: string;

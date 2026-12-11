@@ -7,6 +7,19 @@ import os
 from .base import *  # noqa: F401,F403
 
 DEBUG = True
+
+# Isolated local data; production continues to use regcloud_database.
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
+STATICFILES_DIRS = []
 # По умолчанию демо-код 000000; на проде с SMSC выставить SMS_OTP_DEMO=false в env/PM2
 SMS_OTP_DEMO = os.environ.get('SMS_OTP_DEMO', 'true').lower() in ('1', 'true', 'yes')
 

@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: osobo_vkusno_local
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: postgres
     ports:
       - "5432:5432"
     volumes:
@@ -27,7 +27,7 @@ services:
     environment:
       - DB_NAME=osobo_vkusno_local
       - DB_USER=postgres
-      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - DB_PASSWORD=postgres
       - DB_HOST=host.docker.internal
       - REDIS_URL=redis://redis:6379/0
     depends_on:

@@ -289,21 +289,9 @@ function OrderDetailModal({
                 {formatPrice(parseFloat(order.total_preview))}
               </span>
             </div>
-            {order.payment_method === 'online' && (
-              <p className="mt-2 text-sm text-gray-700">
-                ЮKassa · {order.payment_status === 'succeeded'
-                  ? 'Оплачено'
-                  : order.payment_status === 'canceled' ? 'Платёж отменён' : 'Ожидает оплаты'}
-              </p>
-            )}
           </div>
 
-          {order.fulfillment && (
-            <div className="rounded-xl border border-border p-4 text-text-primary">
-              <p>{order.fulfillment === 'delivery' ? 'Доставка' : 'Самовывоз'}</p>
-              {order.fulfillment === 'delivery' && <><p>{order.delivery_address}</p><p>Стоимость доставки: {formatPrice(Number(order.delivery_fee || 0))}</p></>}
-            </div>
-          )}
+          {order.fulfillment && <div className="rounded-xl border border-border p-4 text-text-primary"><p>{order.fulfillment === 'delivery' ? 'Доставка' : 'Самовывоз'}</p>{order.fulfillment === 'delivery' && <><p>{order.delivery_address}</p><p>Стоимость доставки: {formatPrice(Number(order.delivery_fee || 0))}</p></>}</div>}
           {order.comment && (
             <div>
               <h3 className="text-base font-bold text-gray-900 mb-2">Комментарий</h3>

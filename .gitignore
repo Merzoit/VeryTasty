@@ -59,3 +59,17 @@ htmlcov/
 
 # Mobile APK workspace (local only, not for git)
 mobile-app/
+
+# Local synchronization snapshots and development output
+.sync-backups/
+.sync-github/
+.env.*
+!.env.example
+!.env.*.example
+*.tsbuildinfo
+*.sqlite3
+*.sqlite3-*
+releases/
+
+# Public certificate bundle used by the MAX integration
+!infra/max-ca.pem

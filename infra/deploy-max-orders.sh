@@ -27,7 +27,9 @@ mkdir -p .next/standalone/.next
 cp -a .next/static .next/standalone/.next/
 cp -a public .next/standalone/
 install -m 640 -o root -g verytasty /tmp/verytasty-max.env /etc/verytasty/max.env
-install -m 644 /tmp/verytasty-max-ca.pem /etc/verytasty/max-ca.pem
+install -d -m 755 /usr/local/share/verytasty
+install -m 644 /tmp/verytasty-max-ca.pem /usr/local/share/verytasty/max-ca.pem
+sed -i 's|^MAX_CA_FILE=.*|MAX_CA_FILE=/usr/local/share/verytasty/max-ca.pem|' /etc/verytasty/max.env
 mkdir -p /etc/systemd/system/verytasty-api.service.d
 printf '[Service]\nEnvironmentFile=/etc/verytasty/max.env\n' > /etc/systemd/system/verytasty-api.service.d/max.conf
 install -m 644 "$release/infra/systemd/verytasty-max-orders.service" /etc/systemd/system/

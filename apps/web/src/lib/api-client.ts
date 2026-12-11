@@ -387,24 +387,13 @@ export async function createOrder(data: {
   loyalty_points?: number;
   persons?: number;
   payment_method?: string;
-  checkout_key?: string;
   fulfillment?: string;
   delivery_address?: string;
   expected_delivery_fee?: string;
-}): Promise<OrderType & { confirmation_url?: string | null }> {
-  return apiRequest<OrderType & { confirmation_url?: string | null }>('/orders/create/', {
+}): Promise<OrderType> {
+  return apiRequest<OrderType>('/orders/create/', {
     method: 'POST',
     body: JSON.stringify(data),
-  });
-}
-
-export function getPaymentOptions() {
-  return apiRequest<{ online: boolean }>('/orders/payment/options/', { cache: 'no-store' });
-}
-
-export function getPaymentStatus(key: string) {
-  return apiRequest<{ payment_status: string }>(`/orders/payment/${encodeURIComponent(key)}/`, {
-    cache: 'no-store',
   });
 }
 

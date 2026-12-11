@@ -2,6 +2,8 @@
 Description=Deliver pending MAX order notifications
 
 [Timer]
+AccuracySec=1s
+RandomizedDelaySec=0
 OnBootSec=20
 OnUnitInactiveSec=15
 Unit=verytasty-max-orders.service

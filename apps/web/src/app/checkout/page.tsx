@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useCart } from '@/stores/cart-store';
 import { useToast } from '@/stores/toast-store';
 import { useAuth } from '@/hooks/use-auth';
 import { useLoyaltyBalance, usePromotions } from '@/hooks/use-api';
 import { CheckoutFormSchema } from '@/lib/validation';
 import { applyPromoDiscount, formatPhone, formatPrice, formatPromoDiscount, normalizePhone } from '@/lib/utils';
-import { createOrder, getPaymentOptions } from '@/lib/api-client';
+import { createOrder } from '@/lib/api-client';
 import { LoginModal } from '@/components/ui/LoginModal';
 import Link from 'next/link';
 import { DeliverySettings, deliveryFee, getDeliverySettings } from '@/lib/delivery';
@@ -38,8 +38,6 @@ export default function CheckoutPage() {
   const [deliveryError, setDeliveryError] = useState(false);
   const [useLoyaltyPoints, setUseLoyaltyPoints] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('cash');
-  const [onlineAvailable, setOnlineAvailable] = useState(false);
-  const paymentAttempt = useRef<{ payload: string; key: string } | null>(null);
   const [selectedPromoId, setSelectedPromoId] = useState<number | null>(null);
   const [contactsFilled, setContactsFilled] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -68,10 +66,6 @@ export default function CheckoutPage() {
   useEffect(() => { loadDelivery(); }, []);
 
   useEffect(() => {
-    getPaymentOptions().then(({ online }) => setOnlineAvailable(online)).catch(() => {});
-  }, []);
-
-  useEffect(() => {
     if (!user || contactsFilled) return;
     setName((current) => current || user.name || '');
     if (user.phone) {
@@ -97,7 +91,6 @@ export default function CheckoutPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
 
     if (items.length === 0) {
       addToast({ message: 'Корзина пуста', type: 'error' });
@@ -125,7 +118,7 @@ export default function CheckoutPage() {
     }
     setIsSubmitting(true);
     try {
-      const payload = {
+      await createOrder({
         items: items.map((item) => ({
           menu_item: item.menuItemId,
           name_snapshot: item.name,
@@ -134,38 +127,16 @@ export default function CheckoutPage() {
         })),
         comment,
         persons,
+        payment_method: paymentMethod,
         channel: 'web',
+        fulfillment,
+        delivery_address: fulfillment === 'delivery' ? address.trim() : '',
+        expected_delivery_fee: shipping.toFixed(2),
         promotion_id: selectedPromo ? selectedPromo.id : null,
         guest_name: name.trim(),
         guest_phone: normalizePhone(phoneMask || phoneState),
         loyalty_points: useLoyaltyPoints ? loyaltyDiscount : 0,
-        payment_method: paymentMethod,
-        fulfillment,
-        delivery_address: fulfillment === 'delivery' ? address.trim() : '',
-        expected_delivery_fee: shipping.toFixed(2),
-      };
-      if (paymentMethod === 'online') {
-        const serialized = JSON.stringify(payload);
-        if (paymentAttempt.current?.payload !== serialized) {
-          paymentAttempt.current = { payload: serialized, key: crypto.randomUUID() };
-        }
-        const key = paymentAttempt.current.key;
-        const payment = await createOrder({ ...payload, checkout_key: key });
-        if (payment.payment_status === 'canceled') {
-          paymentAttempt.current = null;
-          throw new Error('Платёж отменён. Попробуйте ещё раз.');
-        }
-        if (payment.payment_status === 'succeeded') {
-          clear();
-          window.location.assign(`/checkout/payment/${key}`);
-          return;
-        }
-        if (!payment.confirmation_url) throw new Error('Не удалось открыть страницу оплаты.');
-        clear();
-        window.location.assign(payment.confirmation_url);
-        return;
-      }
-      await createOrder(payload);
+      });
       setSubmitted(true);
       addToast({ message: 'Заявка отправлена! Мы свяжемся с вами.', type: 'success' });
       clear();
@@ -302,7 +273,7 @@ export default function CheckoutPage() {
           </section>
 
           <section className="rounded-3xl border border-border bg-surface p-5 shadow-sm">
-            <fieldset className="mb-6 space-y-3">
+                        <fieldset className="mb-6 space-y-3">
               <legend className="mb-3 text-lg font-bold text-text-primary">Получение заказа</legend>
               <div className="flex gap-5 text-text-primary">
                 <label><input type="radio" name="fulfillment" checked={fulfillment === 'pickup'} onChange={() => setFulfillment('pickup')} /> Самовывоз</label>
@@ -312,7 +283,7 @@ export default function CheckoutPage() {
               {fulfillment === 'delivery' && deliveryError && <p role="alert" className="text-error">Не удалось загрузить тарифы. <button type="button" className="underline" onClick={loadDelivery}>Повторить</button></p>}
               <label className="block text-text-primary">Количество персон<input type="number" min="1" max="100" required value={persons} onChange={(e) => setPersons(Number(e.target.value))} className="mt-2 block w-28 rounded-xl border border-border bg-bg-light px-3 py-2 text-text-primary" /></label>
             </fieldset>
-            <h2 className="mb-4 text-lg font-bold text-text-primary">Контакты</h2>
+<h2 className="mb-4 text-lg font-bold text-text-primary">Контакты</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-2">
                 <span className="text-small font-medium text-text-secondary">Имя</span>
@@ -396,11 +367,10 @@ export default function CheckoutPage() {
             <div>
               <p className="mb-2 text-caption text-on-dark-muted">Способ оплаты</p>
               <div className="grid grid-cols-3 gap-2">
-                {PAYMENT_METHODS.filter((method) => method.id !== 'online' || onlineAvailable).map((method) => (
+                {PAYMENT_METHODS.map((method) => (
                   <button
                     key={method.id}
                     type="button"
-                    disabled={method.id === 'online' && useLoyaltyPoints}
                     onClick={() => setPaymentMethod(method.id)}
                     className={`rounded-2xl px-2 py-3 text-caption font-semibold transition-colors ${
                       paymentMethod === method.id
@@ -416,10 +386,10 @@ export default function CheckoutPage() {
 
             <button
               type="submit"
-              disabled={isSubmitting || (fulfillment === 'delivery' && !deliverySettings) || (paymentMethod === 'online' && (useLoyaltyPoints || finalTotal <= 0))}
+              disabled={isSubmitting || (fulfillment === 'delivery' && !deliverySettings)}
               className="w-full rounded-2xl bg-on-dark py-4 text-body font-bold text-bg-dark hover:opacity-90 disabled:opacity-50"
             >
-              {isSubmitting ? 'Отправка...' : `${paymentMethod === 'online' ? 'Оплатить' : 'Отправить'} · ${formatPrice(finalTotal)}`}
+              {isSubmitting ? 'Отправка...' : `Отправить · ${formatPrice(finalTotal)}`}
             </button>
             <p className="text-center text-caption text-on-dark-muted">
               Заявка сохранится в панели, даже если мессенджер недоступен

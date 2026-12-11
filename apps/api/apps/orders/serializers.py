@@ -49,14 +49,12 @@ class RequestSerializer(serializers.ModelSerializer):
             'delivery_fee',
             'comment',
             'channel',
-            'payment_method',
-            'payment_status',
             'created_at',
             'updated_at',
             'items',
             'items_count',
         ]
-        read_only_fields = ['user', 'created_at', 'updated_at', 'payment_method', 'payment_status']
+        read_only_fields = ['user', 'created_at', 'updated_at']
 
     def get_items_count(self, obj):
         return obj.items.count()

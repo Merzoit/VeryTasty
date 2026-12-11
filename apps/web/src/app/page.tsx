@@ -35,7 +35,7 @@ async function getHomePromotions(): Promise<Promotion[]> {
 
 /**
  * Главная страница ресторана
- * Отображает hero-блок, избранные блюда, превью карты гостя и акции
+ * Отображает акции, hero-блок и избранные блюда
  */
 export default async function HomePage() {
   const [featuredItems, promotions] = await Promise.all([
@@ -47,6 +47,7 @@ export default async function HomePage() {
   return (
     <div className="mx-auto max-w-7xl space-y-14 px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <ActivePromotions initialPromotions={promotions} />
+
       <section className="grid items-center gap-10 md:grid-cols-2 md:gap-12 lg:gap-16">
         <div className="min-w-0 space-y-6 sm:space-y-8">
           <h1 className="text-h1 font-bold leading-tight text-text-primary">
@@ -137,7 +138,6 @@ export default async function HomePage() {
 
 
 
-      {/* Promotions — акции и предложения */}
     </div>
   );
 }

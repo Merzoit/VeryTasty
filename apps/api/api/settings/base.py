@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-change-me-in-production')
 
 ALLOWED_HOSTS = []
 
@@ -66,7 +66,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': os.environ.get('DB_NAME', 'osobo_vkusno'),
         'USER': os.environ.get('DB_USER', 'postgres'),
-        'PASSWORD': os.environ.get('DB_PASSWORD'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', 'postgres'),
         'HOST': os.environ.get('DB_HOST', 'localhost'),
         'PORT': os.environ.get('DB_PORT', '5432'),
     }
@@ -120,8 +120,8 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # S3 (Timeweb Cloud Storage)
 AWS_S3_ENDPOINT_URL = os.environ.get('AWS_S3_ENDPOINT_URL', 'https://s3.twcstorage.ru')
-AWS_S3_ACCESS_KEY_ID = os.environ.get('AWS_S3_ACCESS_KEY_ID')
-AWS_S3_SECRET_ACCESS_KEY = os.environ.get('AWS_S3_SECRET_ACCESS_KEY')
+AWS_S3_ACCESS_KEY_ID = os.environ.get('AWS_ACCESS_KEY_ID', '')
+AWS_S3_SECRET_ACCESS_KEY = os.environ.get('AWS_SECRET_ACCESS_KEY', '')
 AWS_S3_REGION_NAME = os.environ.get('AWS_S3_REGION_NAME', 'ru-central1')
 AWS_STORAGE_BUCKET_NAME = os.environ.get('AWS_STORAGE_BUCKET_NAME', '132dd276-c33a-4dc3-bd9e-4a515b1e55ff')
 AWS_S3_OBJECT_PARAMETERS = {'CacheControl': 'max-age=86400'}
@@ -178,8 +178,6 @@ CORS_ALLOW_HEADERS = [
 # SMS OTP (default: SMSC.ru)
 SMS_PROVIDER = os.environ.get('SMS_PROVIDER', 'smsc')
 SMS_OTP_DEMO = os.environ.get('SMS_OTP_DEMO', '').lower() in ('1', 'true', 'yes')
-SMS_OTP_DEMO_PHONE = os.environ.get('SMS_OTP_DEMO_PHONE', '')
-SMS_OTP_BROWSER_DEMO = os.environ.get('SMS_OTP_BROWSER_DEMO', '').lower() in ('1', 'true', 'yes')
 
 # SMS.ru (legacy / optional)
 SMS_RU_FROM = os.environ.get('SMS_RU_FROM', '')

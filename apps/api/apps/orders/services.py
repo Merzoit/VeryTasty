@@ -34,11 +34,10 @@ def create_request(
     guest_phone='',
     loyalty_points=0,
     persons=1,
+    payment_method='cash',
     fulfillment='pickup',
     delivery_address='',
     expected_delivery_fee=None,
-    payment_method='cash',
-    checkout_key=None,
 ):
     """
     Создаёт новую заявку от пользователя.
@@ -82,10 +81,6 @@ def create_request(
     )
     serializer.is_valid(raise_exception=True)
     order = serializer.save()
-    order.payment_method = payment_method
-    order.checkout_key = checkout_key
-    if payment_method == 'online':
-        order.payment_status = 'pending'
 
     if promotion:
         order.total_preview = _apply_promotion(order.total_preview, promotion)
@@ -126,9 +121,7 @@ def create_request(
             order.comment = f'{order.comment}\n{bonus_line}'.strip() if order.comment else bonus_line
 
     order.total_preview += order.delivery_fee
-    if payment_method == 'online' and order.total_preview <= 0:
-        raise ValidationError({'detail': 'Сумма онлайн-оплаты должна быть больше нуля.'})
-    order.save(update_fields=['total_preview', 'comment', 'payment_method', 'checkout_key', 'payment_status', 'fulfillment', 'delivery_address', 'delivery_fee'])
+    order.save(update_fields=['total_preview', 'comment', 'fulfillment', 'delivery_address', 'delivery_fee'])
     from apps.notifications.max_orders import enqueue_order
 
     enqueue_order(
@@ -198,14 +191,8 @@ def update_request_status(request_obj, new_status, staff_user=None):
     
     if new_status not in dict(RequestModel.STATUS_CHOICES):
         raise ValueError(f'Invalid status: {new_status}')
-    if (
-        request_obj.payment_method == 'online'
-        and request_obj.payment_status != 'succeeded'
-        and new_status not in (RequestModel.STATUS_NEW, RequestModel.STATUS_CANCELLED)
-    ):
-        raise ValueError('Дождитесь подтверждения онлайн-оплаты.')
     
     request_obj.status = new_status
-    request_obj.save(update_fields=['status', 'updated_at'])
+    request_obj.save()
     
     return request_obj

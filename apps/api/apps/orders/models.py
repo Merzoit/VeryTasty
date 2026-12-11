@@ -35,10 +35,6 @@ class Request(models.Model):
     fulfillment = models.CharField(max_length=10, default='pickup')
     delivery_address = models.CharField(max_length=500, blank=True, default='')
     delivery_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    payment_method = models.CharField(max_length=10, default='cash')
-    payment_status = models.CharField(max_length=12, blank=True, default='')
-    checkout_key = models.UUIDField(null=True, unique=True, editable=False)
-    payment_id = models.CharField(max_length=64, null=True, unique=True, editable=False)
     created_at = models.DateTimeField('Дата создания', auto_now_add=True)
     updated_at = models.DateTimeField('Дата изменения', auto_now=True)
 

@@ -150,8 +150,8 @@ curl -X POST http://localhost:8000/api/auth/verify-otp/ \
 Второй запрос должен вернуть:
 ```json
 {
-  "access_token": "<token>",
-  "refresh_token": "<token>",
+  "access_token": "...",
+  "refresh_token": "...",
   "user_created": false,
   "user": {...}
 }
