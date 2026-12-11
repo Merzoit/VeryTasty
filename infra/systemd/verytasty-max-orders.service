@@ -1,0 +1,15 @@
+[Unit]
+Description=Send restaurant order notifications to MAX
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=verytasty
+WorkingDirectory=/opt/verytasty/apps/api
+EnvironmentFile=/etc/verytasty/api.env
+EnvironmentFile=/etc/verytasty/postgresql.env
+EnvironmentFile=/etc/verytasty/max.env
+Environment=DJANGO_SETTINGS_MODULE=api.settings.regcloud_database
+ExecStart=/opt/verytasty/.venv/bin/python manage.py send_max_orders --limit=20
+TimeoutStartSec=300

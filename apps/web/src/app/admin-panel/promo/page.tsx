@@ -15,7 +15,7 @@ import type { Promotion } from '@/lib/types';
 type EditorMode = 'create' | 'edit';
 type StatusFilter = 'all' | 'active' | 'draft' | 'ended';
 
-function toDateTimeLocal(value?: string) {
+function toDateTimeLocal(value?: string | null) {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value.slice(0, 16);
@@ -24,6 +24,7 @@ function toDateTimeLocal(value?: string) {
 }
 
 function formatDiscount(promo: Promotion) {
+  if (promo.promotion_type === 'advert') return 'Рекламная';
   if (promo.promotion_type === 'fixed') {
     return `${promo.discount_value} ₽`;
   }
@@ -33,7 +34,8 @@ function formatDiscount(promo: Promotion) {
   return `${promo.discount_value}%`;
 }
 
-function formatPeriod(start: string, end: string) {
+function formatPeriod(start: string | null, end: string | null) {
+  if (!start || !end) return '';
   const startDate = new Date(start).toLocaleDateString('ru-RU');
   const endDate = new Date(end).toLocaleDateString('ru-RU');
   return `${startDate} — ${endDate}`;
@@ -207,7 +209,7 @@ export default function AdminPromoPage() {
               <div className="space-y-4 p-4">
                 <div>
                   <h3 className="text-lg font-bold text-text-primary">{promo.title}</h3>
-                  <p className="mt-1 text-sm text-text-secondary">{formatDiscount(promo)} · {formatPeriod(promo.start_at, promo.end_at)}</p>
+                  <p className="mt-1 text-sm text-text-secondary">{[formatDiscount(promo), formatPeriod(promo.start_at, promo.end_at)].filter(Boolean).join(' · ')}</p>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <button
@@ -329,8 +331,8 @@ function PromoEditor({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !discountValue || !startDate || !endDate) {
-      addToast({ message: 'Заполните название, скидку и даты', type: 'error' });
+    if (!title.trim() || (promotionType !== 'advert' && (!discountValue || !startDate || !endDate))) {
+      addToast({ message: promotionType === 'advert' ? 'Укажите название акции' : 'Заполните название, скидку и даты', type: 'error' });
       return;
     }
 
@@ -338,9 +340,9 @@ function PromoEditor({
       title: title.trim(),
       description: description.trim(),
       promotion_type: promotionType,
-      discount_value: discountValue,
-      start_at: startDate,
-      end_at: endDate,
+      discount_value: promotionType === 'advert' ? null : discountValue,
+      start_at: promotionType === 'advert' ? null : startDate,
+      end_at: promotionType === 'advert' ? null : endDate,
       audience_type: audienceType,
       image_url: imageUrl,
       status,
@@ -382,17 +384,19 @@ function PromoEditor({
               <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={`${fieldClass} resize-none`} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Тип скидки">
+              <Field label="Тип акции">
                 <select value={promotionType} onChange={(e) => setPromotionType(e.target.value as Promotion['promotion_type'])} className={fieldClass}>
                   <option value="percent">Процент</option>
                   <option value="fixed">Фиксированная сумма</option>
                   <option value="code">Промокод</option>
+                  <option value="advert">Рекламная</option>
                 </select>
               </Field>
-              <Field label="Значение" required>
+              {promotionType !== 'advert' && <Field label="Значение" required>
                 <input value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} className={fieldClass} placeholder={promotionType === 'fixed' ? '100' : '10'} required />
-              </Field>
+              </Field>}
             </div>
+            {promotionType !== 'advert' && <>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Начало" required>
                 <input type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={fieldClass} required />
@@ -401,6 +405,7 @@ function PromoEditor({
                 <input type="datetime-local" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={fieldClass} required />
               </Field>
             </div>
+            </>}
             <div className="grid grid-cols-2 gap-3">
               <Field label="Аудитория">
                 <select value={audienceType} onChange={(e) => setAudienceType(e.target.value as Promotion['audience_type'])} className={fieldClass}>

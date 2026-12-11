@@ -75,9 +75,13 @@ def create_order(request):
                     items_data=request.data.get('items', []),
                     comment=request.data.get('comment', ''),
                     promotion_id=request.data.get('promotion_id'),
+                    persons=request.data.get('persons', 1),
                     guest_name=guest_name.strip(),
                     guest_phone=guest_phone,
                     loyalty_points=request.data.get('loyalty_points') or 0,
+                    fulfillment=request.data.get('fulfillment', 'pickup'),
+                    delivery_address=request.data.get('delivery_address', ''),
+                    expected_delivery_fee=request.data.get('expected_delivery_fee'),
                     payment_method=method,
                     checkout_key=checkout_key,
                 )

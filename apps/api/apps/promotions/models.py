@@ -7,11 +7,13 @@ class Promotion(models.Model):
     TYPE_PERCENT = 'percent'
     TYPE_FIXED = 'fixed'
     TYPE_CODE = 'code'
+    TYPE_ADVERT = 'advert'
 
     TYPE_CHOICES = [
         (TYPE_PERCENT, 'Процентная скидка'),
         (TYPE_FIXED, 'Фиксированная скидка'),
         (TYPE_CODE, 'Промокод'),
+        (TYPE_ADVERT, 'Рекламная'),
     ]
 
     audience_guest = 'guest'
@@ -28,9 +30,9 @@ class Promotion(models.Model):
     description = models.TextField('Описание', blank=True, default='')
     image_url = models.URLField('Ссылка на фото', blank=True, default='')
     promotion_type = models.CharField('Тип', max_length=20, choices=TYPE_CHOICES)
-    discount_value = models.DecimalField('Значение скидки', max_digits=6, decimal_places=2)
-    start_at = models.DateTimeField('Начало')
-    end_at = models.DateTimeField('Окончание')
+    discount_value = models.DecimalField('Значение скидки', max_digits=6, decimal_places=2, null=True, blank=True)
+    start_at = models.DateTimeField('Начало', null=True, blank=True)
+    end_at = models.DateTimeField('Окончание', null=True, blank=True)
     status = models.CharField('Статус', max_length=20, default='draft')
     audience_type = models.CharField('Аудитория', max_length=20, choices=AUDIENCE_CHOICES, default=audience_all)
     created_at = models.DateTimeField('Дата создания', auto_now_add=True)

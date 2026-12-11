@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
+from rest_framework import serializers
 
 from .models import Request, RequestItem
 from .serializers import RequestCreateSerializer
@@ -32,6 +33,10 @@ def create_request(
     guest_name='',
     guest_phone='',
     loyalty_points=0,
+    persons=1,
+    fulfillment='pickup',
+    delivery_address='',
+    expected_delivery_fee=None,
     payment_method='cash',
     checkout_key=None,
 ):
@@ -40,7 +45,19 @@ def create_request(
     """
     from apps.promotions.models import Promotion
 
-    extra_lines = []
+    if fulfillment not in ('pickup', 'delivery'):
+        raise ValidationError({'fulfillment': 'Выберите доставку или самовывоз.'})
+    if not isinstance(delivery_address, str) or len(delivery_address.strip()) > 500:
+        raise ValidationError({'delivery_address': 'Адрес должен содержать не более 500 символов.'})
+    if fulfillment == 'delivery' and not delivery_address.strip():
+        raise ValidationError({'delivery_address': 'Укажите адрес доставки.'})
+    from apps.notifications.max_orders import PAYMENT_LABELS
+
+    persons = serializers.IntegerField(min_value=1, max_value=100).run_validation(persons)
+    if not isinstance(payment_method, str) or payment_method not in PAYMENT_LABELS:
+        raise ValidationError({'payment_method': 'Выберите способ оплаты.'})
+    customer_comment = comment
+    extra_lines = [f'Кол-во персон: {persons}', f'Тип оплаты: {PAYMENT_LABELS[payment_method]}']
     if guest_name:
         extra_lines.append(f'Имя: {guest_name}')
     if guest_phone:
@@ -49,8 +66,8 @@ def create_request(
     promotion = None
     if promotion_id:
         now = timezone.localtime()
-        promotion = Promotion.objects.filter(id=promotion_id, status='active').first()
-        if promotion and promotion.start_at <= now and timezone.localtime(promotion.end_at).date() >= now.date():
+        promotion = Promotion.objects.filter(id=promotion_id, status='active').exclude(promotion_type='advert').first()
+        if promotion and promotion.start_at and promotion.end_at and promotion.start_at <= now and timezone.localtime(promotion.end_at).date() >= now.date():
             extra_lines.append(f'Акция: {promotion.title}')
         else:
             promotion = None
@@ -73,6 +90,19 @@ def create_request(
     if promotion:
         order.total_preview = _apply_promotion(order.total_preview, promotion)
 
+    from .delivery import calculate_delivery_fee
+
+    order.fulfillment = fulfillment
+    order.delivery_address = delivery_address.strip() if fulfillment == 'delivery' else ''
+    order.delivery_fee = calculate_delivery_fee(order.total_preview) if fulfillment == 'delivery' else Decimal('0.00')
+    if expected_delivery_fee is not None:
+        try:
+            quoted_fee = Decimal(str(expected_delivery_fee))
+            matches = quoted_fee.is_finite() and quoted_fee == order.delivery_fee
+        except (InvalidOperation, ValueError, TypeError):
+            matches = False
+        if not matches:
+            raise ValidationError({'detail': 'Стоимость доставки изменилась. Проверьте сумму и повторите заказ.'})
     spent = Decimal('0')
     requested = _parse_points(loyalty_points)
     if user and requested > 0:
@@ -95,9 +125,17 @@ def create_request(
             bonus_line = f'Списано бонусов: {spent}'
             order.comment = f'{order.comment}\n{bonus_line}'.strip() if order.comment else bonus_line
 
+    order.total_preview += order.delivery_fee
     if payment_method == 'online' and order.total_preview <= 0:
         raise ValidationError({'detail': 'Сумма онлайн-оплаты должна быть больше нуля.'})
-    order.save(update_fields=['total_preview', 'comment', 'payment_method', 'checkout_key', 'payment_status'])
+    order.save(update_fields=['total_preview', 'comment', 'payment_method', 'checkout_key', 'payment_status', 'fulfillment', 'delivery_address', 'delivery_fee'])
+    from apps.notifications.max_orders import enqueue_order
+
+    enqueue_order(
+        order, name=guest_name or getattr(user, 'name', ''),
+        phone=guest_phone or getattr(user, 'phone', ''), persons=persons,
+        payment_method=payment_method, comment=customer_comment,
+    )
     return order
 
 

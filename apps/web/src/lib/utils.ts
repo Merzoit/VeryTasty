@@ -35,13 +35,15 @@ export function normalizePhone(phone: string): string {
   return digits ? `+${digits}` : '';
 }
 
-export function formatPromoPeriod(start: string, end: string): string {
+export function formatPromoPeriod(start: string | null, end: string | null): string {
+  if (!start || !end) return '';
   const startDate = new Date(start).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
   const endDate = new Date(end).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
   return `${startDate} — ${endDate}`;
 }
 
 export function formatPromoDiscount(promo: Promotion): string {
+  if (promo.promotion_type === 'advert') return '';
   const value = Number.parseFloat(String(promo.discount_value)) || 0;
   if (promo.promotion_type === 'fixed') {
     return `−${formatPrice(value)}`;
@@ -50,7 +52,7 @@ export function formatPromoDiscount(promo: Promotion): string {
 }
 
 export function applyPromoDiscount(total: number, promo: Promotion | null | undefined): number {
-  if (!promo) return total;
+  if (!promo || promo.promotion_type === 'advert') return total;
   const value = Number.parseFloat(String(promo.discount_value)) || 0;
   if (promo.promotion_type === 'fixed') {
     return Math.max(0, Math.round((total - value) * 100) / 100);

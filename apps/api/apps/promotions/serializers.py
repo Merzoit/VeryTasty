@@ -46,6 +46,9 @@ class PromotionSerializer(serializers.ModelSerializer):
 
     def to_internal_value(self, data):
         data = data.copy() if hasattr(data, 'copy') else dict(data)
+        promotion_type = data.get('promotion_type', getattr(self.instance, 'promotion_type', None))
+        if promotion_type == Promotion.TYPE_ADVERT:
+            data.update(discount_value=None, start_at=None, end_at=None)
         if 'discount_value' in data and data['discount_value'] not in (None, ''):
             try:
                 data['discount_value'] = float(data['discount_value'])
@@ -56,3 +59,17 @@ class PromotionSerializer(serializers.ModelSerializer):
         if 'end_at' in data:
             data['end_at'] = _parse_admin_datetime(data.get('end_at'), end_of_day=True)
         return super().to_internal_value(data)
+
+    def validate(self, attrs):
+        promotion_type = attrs.get('promotion_type', getattr(self.instance, 'promotion_type', None))
+        if promotion_type == Promotion.TYPE_ADVERT:
+            attrs.update(discount_value=None, start_at=None, end_at=None)
+        else:
+            errors = {}
+            for field in ('discount_value', 'start_at', 'end_at'):
+                value = attrs.get(field, getattr(self.instance, field, None))
+                if value is None:
+                    errors[field] = 'Обязательное поле для скидочной акции.'
+            if errors:
+                raise serializers.ValidationError(errors)
+        return attrs

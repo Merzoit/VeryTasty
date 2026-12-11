@@ -19,7 +19,7 @@ export function AdminPanelRoute({ children }: { children: React.ReactNode }) {
 
     // Check for token
     if (!adminToken) {
-      router.replace('/admin-panel/login');
+      router.replace('/admin-panel/login?next=' + encodeURIComponent(window.location.pathname + window.location.search));
       return;
     }
 

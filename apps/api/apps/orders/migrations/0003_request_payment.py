@@ -2,7 +2,7 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-    dependencies = [('orders', '0002_alter_request_user')]
+    dependencies = [('orders', '0003_delivery')]
 
     operations = [
         migrations.AddField('request', 'payment_method', models.CharField(default='cash', max_length=10)),

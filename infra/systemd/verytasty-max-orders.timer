@@ -1,0 +1,10 @@
+[Unit]
+Description=Deliver pending MAX order notifications
+
+[Timer]
+OnBootSec=20
+OnUnitInactiveSec=15
+Unit=verytasty-max-orders.service
+
+[Install]
+WantedBy=timers.target

@@ -206,9 +206,9 @@ export async function createPromotion(data: {
   title: string;
   description?: string;
   promotion_type: string;
-  discount_value: string;
-  start_at: string;
-  end_at: string;
+  discount_value: string | null;
+  start_at: string | null;
+  end_at: string | null;
   audience_type?: string;
   image_url?: string;
   status?: string;
@@ -224,9 +224,9 @@ export async function updatePromotion(id: number, data: {
   title?: string;
   description?: string;
   promotion_type?: string;
-  discount_value?: string;
-  start_at?: string;
-  end_at?: string;
+  discount_value?: string | null;
+  start_at?: string | null;
+  end_at?: string | null;
   audience_type?: string;
   image_url?: string;
   status?: string;
@@ -385,8 +385,12 @@ export async function createOrder(data: {
   guest_name?: string;
   guest_phone?: string;
   loyalty_points?: number;
+  persons?: number;
   payment_method?: string;
   checkout_key?: string;
+  fulfillment?: string;
+  delivery_address?: string;
+  expected_delivery_fee?: string;
 }): Promise<OrderType & { confirmation_url?: string | null }> {
   return apiRequest<OrderType & { confirmation_url?: string | null }>('/orders/create/', {
     method: 'POST',
@@ -411,8 +415,8 @@ export async function getOrders(limit = 50, status?: string, admin = false): Pro
   return apiRequest<OrderType[]>(`/orders/?${query}`, { headers: admin ? adminHeaders() : {} });
 }
 
-export async function getOrderById(id: number): Promise<OrderType> {
-  return apiRequest<OrderType>(`/orders/${id}/`);
+export async function getOrderById(id: number, admin = false): Promise<OrderType> {
+  return apiRequest<OrderType>(`/orders/${id}/`, { headers: admin ? adminHeaders() : {} });
 }
 
 // File Upload

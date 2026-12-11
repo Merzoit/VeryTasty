@@ -32,10 +32,10 @@ export interface Promotion {
   title: string;
   description: string;
   image_url: string;
-  promotion_type: 'percent' | 'fixed' | 'code';
-  discount_value: string;
-  start_at: string;
-  end_at: string;
+  promotion_type: 'percent' | 'fixed' | 'code' | 'advert';
+  discount_value: string | null;
+  start_at: string | null;
+  end_at: string | null;
   status: 'draft' | 'active' | 'ended';
   audience_type: 'guest' | 'new' | 'all';
   created_at: string;
@@ -96,6 +96,9 @@ export interface Request {
   user: number | null;
   status: 'NEW' | 'CONFIRMED' | 'PREPARING' | 'READY' | 'COMPLETED' | 'CANCELLED';
   total_preview: string;
+  fulfillment?: string;
+  delivery_address?: string;
+  delivery_fee?: string;
   payment_method?: string;
   payment_status?: string;
   comment: string;

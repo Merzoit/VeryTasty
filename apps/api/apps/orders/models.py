@@ -32,6 +32,9 @@ class Request(models.Model):
     total_preview = models.DecimalField('Итого (предварительно)', max_digits=10, decimal_places=2, default=0)
     comment = models.TextField('Комментарий', blank=True, default='')
     channel = models.CharField('Канал', max_length=50, default='web')
+    fulfillment = models.CharField(max_length=10, default='pickup')
+    delivery_address = models.CharField(max_length=500, blank=True, default='')
+    delivery_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     payment_method = models.CharField(max_length=10, default='cash')
     payment_status = models.CharField(max_length=12, blank=True, default='')
     checkout_key = models.UUIDField(null=True, unique=True, editable=False)
@@ -74,3 +77,9 @@ class RequestItem(models.Model):
 
     def __str__(self):
         return f'#{self.id} — {self.name_snapshot} × {self.qty}'
+
+
+class DeliverySettings(models.Model):
+    base_fee = models.DecimalField(max_digits=10, decimal_places=2, default=500)
+    free_from = models.DecimalField(max_digits=10, decimal_places=2, default=2500, null=True, blank=True)
+    tiers = models.JSONField(default=list, blank=True)

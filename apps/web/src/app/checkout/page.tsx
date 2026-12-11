@@ -10,6 +10,7 @@ import { applyPromoDiscount, formatPhone, formatPrice, formatPromoDiscount, norm
 import { createOrder, getPaymentOptions } from '@/lib/api-client';
 import { LoginModal } from '@/components/ui/LoginModal';
 import Link from 'next/link';
+import { DeliverySettings, deliveryFee, getDeliverySettings } from '@/lib/delivery';
 import type { Promotion } from '@/lib/types';
 
 const PAYMENT_METHODS = [
@@ -30,6 +31,11 @@ export default function CheckoutPage() {
   const [phoneState, setPhoneState] = useState('');
   const [phoneMask, setPhoneMask] = useState('');
   const [comment, setComment] = useState('');
+  const [fulfillment, setFulfillment] = useState('pickup');
+  const [address, setAddress] = useState('');
+  const [persons, setPersons] = useState(1);
+  const [deliverySettings, setDeliverySettings] = useState<DeliverySettings | null>(null);
+  const [deliveryError, setDeliveryError] = useState(false);
   const [useLoyaltyPoints, setUseLoyaltyPoints] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [onlineAvailable, setOnlineAvailable] = useState(false);
@@ -39,7 +45,7 @@ export default function CheckoutPage() {
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   const availablePromos = (Array.isArray(promotionsData) ? promotionsData : []).filter(
-    (promo) => promo.status !== 'draft' && promo.status !== 'ended'
+    (promo) => promo.promotion_type !== 'advert' && promo.status !== 'draft' && promo.status !== 'ended'
   );
   const selectedPromo: Promotion | null =
     selectedPromoId == null
@@ -50,8 +56,16 @@ export default function CheckoutPage() {
   const discountedTotal = applyPromoDiscount(total, selectedPromo);
   const maxDeductible = Math.min(loyaltyBalance, discountedTotal);
   const loyaltyDiscount = useLoyaltyPoints ? maxDeductible : 0;
-  const finalTotal = Math.max(0, discountedTotal - loyaltyDiscount);
+  const shipping = fulfillment === 'delivery' && deliverySettings ? deliveryFee(discountedTotal, deliverySettings) : 0;
+  const finalTotal = Math.round((Math.max(0, discountedTotal - loyaltyDiscount) + shipping) * 100) / 100;
   const promoDiscount = Math.max(0, total - discountedTotal);
+
+  const loadDelivery = () => {
+    setDeliveryError(false);
+    getDeliverySettings().then(setDeliverySettings).catch(() => setDeliveryError(true));
+  };
+
+  useEffect(() => { loadDelivery(); }, []);
 
   useEffect(() => {
     getPaymentOptions().then(({ online }) => setOnlineAvailable(online)).catch(() => {});
@@ -101,6 +115,14 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (fulfillment === 'delivery' && !deliverySettings) {
+      addToast({ message: 'Не удалось рассчитать доставку. Повторите загрузку тарифов.', type: 'error' });
+      return;
+    }
+    if (fulfillment === 'delivery' && !address.trim()) {
+      addToast({ message: 'Укажите адрес доставки', type: 'error' });
+      return;
+    }
     setIsSubmitting(true);
     try {
       const payload = {
@@ -111,12 +133,16 @@ export default function CheckoutPage() {
           qty: item.qty,
         })),
         comment,
+        persons,
         channel: 'web',
         promotion_id: selectedPromo ? selectedPromo.id : null,
         guest_name: name.trim(),
         guest_phone: normalizePhone(phoneMask || phoneState),
         loyalty_points: useLoyaltyPoints ? loyaltyDiscount : 0,
         payment_method: paymentMethod,
+        fulfillment,
+        delivery_address: fulfillment === 'delivery' ? address.trim() : '',
+        expected_delivery_fee: shipping.toFixed(2),
       };
       if (paymentMethod === 'online') {
         const serialized = JSON.stringify(payload);
@@ -144,6 +170,7 @@ export default function CheckoutPage() {
       addToast({ message: 'Заявка отправлена! Мы свяжемся с вами.', type: 'success' });
       clear();
     } catch (error) {
+      if (fulfillment === 'delivery') loadDelivery();
       addToast({ message: error instanceof Error ? error.message : 'Не удалось отправить заявку.', type: 'error' });
     } finally {
       setIsSubmitting(false);
@@ -275,6 +302,16 @@ export default function CheckoutPage() {
           </section>
 
           <section className="rounded-3xl border border-border bg-surface p-5 shadow-sm">
+            <fieldset className="mb-6 space-y-3">
+              <legend className="mb-3 text-lg font-bold text-text-primary">Получение заказа</legend>
+              <div className="flex gap-5 text-text-primary">
+                <label><input type="radio" name="fulfillment" checked={fulfillment === 'pickup'} onChange={() => setFulfillment('pickup')} /> Самовывоз</label>
+                <label><input type="radio" name="fulfillment" checked={fulfillment === 'delivery'} onChange={() => setFulfillment('delivery')} /> Доставка</label>
+              </div>
+              {fulfillment === 'delivery' && <label className="block text-text-primary">Адрес доставки<input required value={address} onChange={(e) => setAddress(e.target.value)} maxLength={500} placeholder="Улица, дом, квартира" className="mt-2 w-full rounded-2xl border border-border bg-bg-light px-4 py-3 text-text-primary" /><span className="mt-2 block text-sm text-text-secondary">{deliverySettings ? (shipping === 0 ? 'Доставка бесплатно' : `Доставка ${formatPrice(shipping)}`) : 'Загружаем стоимость доставки…'}</span></label>}
+              {fulfillment === 'delivery' && deliveryError && <p role="alert" className="text-error">Не удалось загрузить тарифы. <button type="button" className="underline" onClick={loadDelivery}>Повторить</button></p>}
+              <label className="block text-text-primary">Количество персон<input type="number" min="1" max="100" required value={persons} onChange={(e) => setPersons(Number(e.target.value))} className="mt-2 block w-28 rounded-xl border border-border bg-bg-light px-3 py-2 text-text-primary" /></label>
+            </fieldset>
             <h2 className="mb-4 text-lg font-bold text-text-primary">Контакты</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-2">
@@ -316,6 +353,7 @@ export default function CheckoutPage() {
           <div className="space-y-4 rounded-3xl bg-bg-dark p-5 text-on-dark shadow-xl">
             <h2 className="text-lg font-bold">Итого</h2>
             <div className="space-y-3 text-small">
+              {fulfillment === 'delivery' && <Row label="Доставка" value={deliverySettings ? shipping === 0 ? 'Бесплатно' : formatPrice(shipping) : 'Расчёт…'} />}
               <Row label="Блюда" value={formatPrice(total)} muted={promoDiscount > 0} />
               {selectedPromo && promoDiscount > 0 && (
                 <Row label={`Акция «${selectedPromo.title}»`} value={`−${formatPrice(promoDiscount)}`} accent />
@@ -378,7 +416,7 @@ export default function CheckoutPage() {
 
             <button
               type="submit"
-              disabled={isSubmitting || (paymentMethod === 'online' && (useLoyaltyPoints || finalTotal <= 0))}
+              disabled={isSubmitting || (fulfillment === 'delivery' && !deliverySettings) || (paymentMethod === 'online' && (useLoyaltyPoints || finalTotal <= 0))}
               className="w-full rounded-2xl bg-on-dark py-4 text-body font-bold text-bg-dark hover:opacity-90 disabled:opacity-50"
             >
               {isSubmitting ? 'Отправка...' : `${paymentMethod === 'online' ? 'Оплатить' : 'Отправить'} · ${formatPrice(finalTotal)}`}

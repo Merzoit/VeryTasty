@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useOrders } from '@/hooks/use-api';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/stores/toast-store';
 import { formatPrice } from '@/lib/utils';
 import type { Request as OrderType } from '@/lib/types';
-import { updateOrderStatus } from '@/lib/api-client';
+import { updateOrderStatus, getOrderById } from '@/lib/api-client';
 
 export default function AdminOrdersPage() {
   const { data: orders, isLoading, error, mutate } = useOrders(100, undefined, true);
@@ -15,6 +15,14 @@ export default function AdminOrdersPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedOrder, setSelectedOrder] = useState<OrderType | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('order');
+    if (!id || !/^\d+$/.test(id)) return;
+    getOrderById(Number(id), true).then(setSelectedOrder).catch(() => {
+      addToast({ message: 'Не удалось открыть заказ по ссылке.', type: 'error' });
+    });
+  }, [addToast]);
+
   const [updatingStatus, setUpdatingStatus] = useState<number | null>(null);
 
   const orderList = Array.isArray(orders) ? orders : [];
@@ -290,6 +298,12 @@ function OrderDetailModal({
             )}
           </div>
 
+          {order.fulfillment && (
+            <div className="rounded-xl border border-border p-4 text-text-primary">
+              <p>{order.fulfillment === 'delivery' ? 'Доставка' : 'Самовывоз'}</p>
+              {order.fulfillment === 'delivery' && <><p>{order.delivery_address}</p><p>Стоимость доставки: {formatPrice(Number(order.delivery_fee || 0))}</p></>}
+            </div>
+          )}
           {order.comment && (
             <div>
               <h3 className="text-base font-bold text-gray-900 mb-2">Комментарий</h3>

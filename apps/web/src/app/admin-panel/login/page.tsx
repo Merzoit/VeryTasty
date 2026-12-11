@@ -36,7 +36,8 @@ export default function AdminPanelLoginPage() {
       }
 
       localStorage.setItem('admin_access_token', data.access_token);
-      window.location.href = '/admin-panel';
+      const next = new URLSearchParams(window.location.search).get('next');
+      window.location.href = next?.startsWith('/admin-panel/') && !next.includes('\\') ? next : '/admin-panel';
     } catch (error: any) {
       addToast({ message: error.message || 'Ошибка подключения к серверу', type: 'error' });
     } finally {

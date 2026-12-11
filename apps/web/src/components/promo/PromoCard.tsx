@@ -35,12 +35,12 @@ export function PromoCard({
 
       <div className="relative flex h-full min-h-[inherit] flex-col justify-between p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="rounded-full bg-accent px-3 py-1 text-caption font-bold text-text-inverse shadow-lg">
+          {promo.promotion_type !== 'advert' && <span className="rounded-full bg-accent px-3 py-1 text-caption font-bold text-text-inverse shadow-lg">
             {discount}
-          </span>
-          <span className="rounded-full bg-black/35 px-3 py-1 text-caption text-white backdrop-blur-sm">
+          </span>}
+          {promo.promotion_type !== 'advert' && <span className="rounded-full bg-black/35 px-3 py-1 text-caption text-white backdrop-blur-sm">
             {formatPromoPeriod(promo.start_at, promo.end_at)}
-          </span>
+          </span>}
         </div>
 
         <div className="space-y-2">
@@ -93,9 +93,9 @@ export function PromoModal({
             ×
           </button>
           <div className="absolute bottom-4 left-5 right-5">
-            <span className="mb-2 inline-block rounded-full bg-accent px-3 py-1 text-caption font-bold text-text-inverse">
+            {promotion.promotion_type !== 'advert' && <span className="mb-2 inline-block rounded-full bg-accent px-3 py-1 text-caption font-bold text-text-inverse">
               {promotion.promotion_type === 'code' ? 'Промокод' : formatPromoDiscount(promotion)}
-            </span>
+            </span>}
             <h2 className="text-2xl font-bold text-white">{promotion.title}</h2>
           </div>
         </div>
@@ -103,7 +103,7 @@ export function PromoModal({
           {promotion.description ? (
             <p className="text-body text-text-secondary">{promotion.description}</p>
           ) : null}
-          <div className="grid grid-cols-2 gap-3">
+          {promotion.promotion_type !== 'advert' && <div className="grid grid-cols-2 gap-3">
             <div className="rounded-2xl bg-bg-light p-4">
               <p className="text-caption text-text-muted">Скидка</p>
               <p className="mt-1 font-bold text-accent">{formatPromoDiscount(promotion)}</p>
@@ -114,7 +114,7 @@ export function PromoModal({
                 {formatPromoPeriod(promotion.start_at, promotion.end_at)}
               </p>
             </div>
-          </div>
+          </div>}
           <button
             type="button"
             className="w-full rounded-2xl bg-accent py-3 font-semibold text-text-inverse hover:bg-accent-hover"

@@ -31,7 +31,7 @@ export default function MenuPage() {
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase('ru-RU');
     return (items ?? []).filter((item) =>
-      item.is_active &&
+      item.is_active && !item.stop_list &&
       (activeCategory === 'all' || item.categories.some(({ slug }) => slug === activeCategory)) &&
       (!query || [item.name, item.description].some((text) => text?.toLocaleLowerCase('ru-RU').includes(query))),
     );

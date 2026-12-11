@@ -2,6 +2,7 @@ from datetime import datetime, time
 
 from django.core.signing import BadSignature, Signer
 from django.utils import timezone
+from django.db.models import Q
 from rest_framework import status, viewsets
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
@@ -48,8 +49,9 @@ class PromotionViewSet(viewsets.ModelViewSet):
         )
         return Promotion.objects.filter(
             status='active',
-            start_at__lte=now,
-            end_at__gte=start_of_today,
+        ).filter(
+            Q(promotion_type=Promotion.TYPE_ADVERT)
+            | Q(start_at__lte=now, end_at__gte=start_of_today),
         )
 
     def destroy(self, request, *args, **kwargs):
