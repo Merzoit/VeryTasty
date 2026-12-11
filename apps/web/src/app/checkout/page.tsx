@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useCart } from '@/stores/cart-store';
 import { useToast } from '@/stores/toast-store';
 import { useAuth } from '@/hooks/use-auth';
@@ -10,7 +10,7 @@ import { applyPromoDiscount, formatPhone, formatPrice, formatPromoDiscount, norm
 import { createOrder } from '@/lib/api-client';
 import { LoginModal } from '@/components/ui/LoginModal';
 import Link from 'next/link';
-import type { DeliveryQuote } from '@/lib/delivery';
+import { DeliveryQuote, quoteDeliveryAddress } from '@/lib/delivery';
 import DeliveryAddressField from '@/components/delivery/DeliveryAddressField';
 import type { Promotion } from '@/lib/types';
 
@@ -36,6 +36,8 @@ export default function CheckoutPage() {
   const [address, setAddress] = useState('');
   const [persons, setPersons] = useState(1);
   const [deliveryQuote, setDeliveryQuote] = useState<DeliveryQuote | null>(null);
+  const [deliveryRecalculating, setDeliveryRecalculating] = useState(false);
+  const [deliveryQuoteError, setDeliveryQuoteError] = useState('');
   const [useLoyaltyPoints, setUseLoyaltyPoints] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [selectedPromoId, setSelectedPromoId] = useState<number | null>(null);
@@ -54,10 +56,28 @@ export default function CheckoutPage() {
   const discountedTotal = applyPromoDiscount(total, selectedPromo);
   const maxDeductible = Math.min(loyaltyBalance, discountedTotal);
   const loyaltyDiscount = useLoyaltyPoints ? maxDeductible : 0;
-  const deliveryReady = !!deliveryQuote?.available && deliveryQuote.address === address;
+  const deliveryCart = useMemo(() => ({
+    items: items.map((item) => ({ menu_item: item.menuItemId, qty: item.qty })),
+    promotion_id: selectedPromo?.id ?? null,
+  }), [items, selectedPromo?.id]);
+  const deliveryCartKey = JSON.stringify(deliveryCart);
+  const deliveryReady = !!deliveryQuote?.available && deliveryQuote.address === address && deliveryQuote.cart_key === deliveryCartKey && !deliveryRecalculating;
   const shipping = fulfillment === 'delivery' && deliveryReady ? Number(deliveryQuote?.fee) : 0;
   const finalTotal = Math.round((Math.max(0, discountedTotal - loyaltyDiscount) + shipping) * 100) / 100;
   const promoDiscount = Math.max(0, total - discountedTotal);
+
+  useEffect(() => {
+    setDeliveryRecalculating(false);
+    if (fulfillment !== 'delivery' || !deliveryQuote || deliveryQuote.address !== address || deliveryQuote.cart_key === deliveryCartKey) return;
+    setDeliveryQuoteError('');
+    const controller = new AbortController();
+    setDeliveryRecalculating(true);
+    quoteDeliveryAddress({ address_token: deliveryQuote.address_token, ...JSON.parse(deliveryCartKey) }, controller.signal)
+      .then((result) => { if (!controller.signal.aborted) setDeliveryQuote({ ...result, cart_key: deliveryCartKey }); })
+      .catch((error) => { if (!controller.signal.aborted) { setDeliveryQuote(null); setDeliveryQuoteError(error instanceof Error ? error.message : 'Не удалось пересчитать доставку.'); } })
+      .finally(() => { if (!controller.signal.aborted) setDeliveryRecalculating(false); });
+    return () => controller.abort();
+  }, [deliveryCartKey, deliveryQuote?.address_token, address, fulfillment]);
 
   useEffect(() => {
     if (!user || contactsFilled) return;
@@ -274,7 +294,8 @@ export default function CheckoutPage() {
                 <label><input type="radio" name="fulfillment" checked={fulfillment === 'pickup'} onChange={() => setFulfillment('pickup')} /> Самовывоз</label>
                 <label><input type="radio" name="fulfillment" checked={fulfillment === 'delivery'} onChange={() => setFulfillment('delivery')} /> Доставка</label>
               </div>
-              {fulfillment === 'delivery' && <DeliveryAddressField value={address} quote={deliveryQuote} onChange={setAddress} onQuoteChange={setDeliveryQuote} />}
+              {fulfillment === 'delivery' && <DeliveryAddressField value={address} quote={deliveryQuote} cart={deliveryCart} recalculating={deliveryRecalculating} onChange={setAddress} onQuoteChange={(quote) => { setDeliveryQuoteError(''); setDeliveryQuote(quote); }} />}
+              {fulfillment === 'delivery' && deliveryQuoteError && <p role="alert" className="text-error">{deliveryQuoteError}</p>}
               <label className="block text-text-primary">Количество персон<input type="number" min="1" max="100" required value={persons} onChange={(e) => setPersons(Number(e.target.value))} className="mt-2 block w-28 rounded-xl border border-border bg-bg-light px-3 py-2 text-text-primary" /></label>
             </fieldset>
 <h2 className="mb-4 text-lg font-bold text-text-primary">Контакты</h2>
@@ -448,7 +469,7 @@ function PromoChoice({
         <p className="font-semibold text-text-primary">{title}</p>
         {active ? <span className="text-caption font-semibold text-accent">Выбрано</span> : null}
       </div>
-      <p className={`mt-1 text-small ${active ?  'font-semibold text-on-dark' : 'text-text-secondary'}`}>{subtitle}</p>
+      <p className={`mt-1 text-small ${active ?  'font-semibold text-text-primary' : 'text-text-secondary'}`}>{subtitle}</p>
       {active ? <p className="mt-2 text-caption text-text-muted">Нажмите, чтобы отменить</p> : null}
     </button>
   );

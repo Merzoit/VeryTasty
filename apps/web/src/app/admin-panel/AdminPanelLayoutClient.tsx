@@ -29,7 +29,7 @@ export function AdminPanelLayoutClient({ children }: { children: React.ReactNode
               <h1 className="text-xl font-bold text-text-primary">Панель управления</h1><Link href="/admin-panel/delivery" className="text-sm text-accent underline md:hidden">Доставка</Link>
             </div>
           </header>
-          <main className="flex-1 p-8 bg-bg">
+          <main className="flex-1 p-8 bg-bg-light text-text-primary">
             <AdminPanelRoute>{children}</AdminPanelRoute>
           </main>
         </div>

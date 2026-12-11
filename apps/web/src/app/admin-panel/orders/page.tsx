@@ -73,12 +73,12 @@ export default function AdminOrdersPage() {
 
   const getStatusConfig = (status: string) => {
     const configs: Record<string, { label: string; className: string }> = {
-      NEW: { label: 'Новая', className: 'bg-blue-500/10 text-blue-600' },
-      CONFIRMED: { label: 'Подтверждена', className: 'bg-amber-500/10 text-amber-600' },
+      NEW: { label: 'Новая', className: 'bg-blue-500/10 text-blue-700 dark:text-blue-300' },
+      CONFIRMED: { label: 'Подтверждена', className: 'bg-amber-500/10 text-amber-800 dark:text-amber-300' },
       PREPARING: { label: 'Готовится', className: 'bg-accent/10 text-accent' },
       READY: { label: 'Готова', className: 'bg-bg-light text-success' },
-      COMPLETED: { label: 'Завершена', className: 'bg-gray-500/10 text-gray-600' },
-      CANCELLED: { label: 'Отменена', className: 'bg-red-500/10 text-red-600' },
+      COMPLETED: { label: 'Завершена', className: 'bg-bg-light0/10 text-text-secondary' },
+      CANCELLED: { label: 'Отменена', className: 'bg-red-500/10 text-red-700 dark:text-red-300' },
     };
     return configs[status] || configs.NEW;
   };
@@ -94,7 +94,7 @@ export default function AdminOrdersPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-text-primary">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-text-primary">Заявки</h1>
@@ -113,7 +113,7 @@ export default function AdminOrdersPage() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="bg-white border border-gray-300 rounded-lg px-4 py-3 text-sm text-gray-900 cursor-pointer focus:border-gray-400 focus:ring-2 focus:ring-gray-100 outline-none transition-all"
+          className="bg-surface border border-border rounded-lg px-4 py-3 text-sm text-text-primary cursor-pointer focus:border-border-strong focus:ring-2 focus:ring-border outline-none transition-all"
         >
           {statusOptions.map(opt => (
             <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -125,24 +125,24 @@ export default function AdminOrdersPage() {
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="bg-gray-50 h-20 rounded-xl animate-pulse border border-gray-200" />
+            <div key={i} className="bg-bg-light h-20 rounded-xl animate-pulse border border-border" />
           ))}
         </div>
       ) : error ? (
-        <div className="bg-white rounded-xl p-8 text-center border border-gray-200">
-          <p className="text-gray-600">Не удалось загрузить заявки</p>
+        <div className="bg-surface rounded-xl p-8 text-center border border-border">
+          <p className="text-text-secondary">Не удалось загрузить заявки</p>
         </div>
       ) : filteredOrders.length > 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+        <div className="bg-surface rounded-xl border border-border overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50">
-                  <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-3">ID</th>
-                  <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-3">Дата</th>
-                  <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-3">Статус</th>
-                  <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-3">Позиций</th>
-                  <th className="text-right text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-3">Сумма</th>
+                <tr className="border-b border-border bg-bg-light">
+                  <th className="text-left text-xs font-medium text-text-secondary uppercase tracking-wider px-6 py-3">ID</th>
+                  <th className="text-left text-xs font-medium text-text-secondary uppercase tracking-wider px-6 py-3">Дата</th>
+                  <th className="text-left text-xs font-medium text-text-secondary uppercase tracking-wider px-6 py-3">Статус</th>
+                  <th className="text-left text-xs font-medium text-text-secondary uppercase tracking-wider px-6 py-3">Позиций</th>
+                  <th className="text-right text-xs font-medium text-text-secondary uppercase tracking-wider px-6 py-3">Сумма</th>
                   <th className="px-6 py-3"></th>
                 </tr>
               </thead>
@@ -153,13 +153,13 @@ export default function AdminOrdersPage() {
                     <tr
                       key={order.id}
                       onClick={() => setSelectedOrder(order)}
-                      className="hover:bg-gray-50 transition-colors cursor-pointer border-b border-gray-100 last:border-b-0"
+                      className="hover:bg-bg-light transition-colors cursor-pointer border-b border-border last:border-b-0"
                     >
                       <td className="px-6 py-4">
-                        <span className="text-sm font-medium text-gray-900">#{order.id}</span>
+                        <span className="text-sm font-medium text-text-primary">#{order.id}</span>
                       </td>
                       <td className="px-6 py-4">
-                        <span className="text-sm text-gray-600">
+                        <span className="text-sm text-text-secondary">
                           {new Date(order.created_at).toLocaleDateString('ru-RU', {
                             day: 'numeric',
                             month: 'short',
@@ -174,15 +174,15 @@ export default function AdminOrdersPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <span className="text-sm text-gray-600">{order.items?.length || 0}</span>
+                        <span className="text-sm text-text-secondary">{order.items?.length || 0}</span>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <span className="text-sm font-bold text-gray-900">
+                        <span className="text-sm font-bold text-text-primary">
                           {formatPrice(parseFloat(order.total_preview))}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <span className="text-[#1A1A1A] text-sm hover:underline">→</span>
+                        <span className="text-accent text-sm hover:underline">→</span>
                       </td>
                     </tr>
                   );
@@ -192,8 +192,8 @@ export default function AdminOrdersPage() {
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-xl p-12 text-center border border-gray-200">
-          <p className="text-gray-600">Заявок не найдено</p>
+        <div className="bg-surface rounded-xl p-12 text-center border border-border">
+          <p className="text-text-secondary">Заявок не найдено</p>
         </div>
       )}
 
@@ -230,14 +230,14 @@ function OrderDetailModal({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+        role="dialog" aria-modal="true" aria-label={`Заказ #${order.id}`} className="bg-surface text-text-primary rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-6 border-b border-gray-200">
+        <div className="p-6 border-b border-border">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold text-gray-900">Заказ #{order.id}</h2>
-              <p className="text-sm text-gray-500 mt-1">
+              <h2 className="text-xl font-bold text-text-primary">Заказ #{order.id}</h2>
+              <p className="text-sm text-text-secondary mt-1">
                 {new Date(order.created_at).toLocaleDateString('ru-RU', {
                   day: 'numeric',
                   month: 'long',
@@ -247,8 +247,8 @@ function OrderDetailModal({
                 })}
               </p>
             </div>
-            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-              <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button aria-label="Закрыть заказ" onClick={onClose} className="p-2 hover:bg-bg-light rounded-lg transition-colors">
+              <svg className="w-5 h-5 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -261,20 +261,20 @@ function OrderDetailModal({
               {status.label}
             </span>
             {order.channel && (
-              <span className="text-sm text-gray-500">Канал: {order.channel}</span>
+              <span className="text-sm text-text-secondary">Канал: {order.channel}</span>
             )}
           </div>
 
           <div>
-            <h3 className="text-base font-bold text-gray-900 mb-3">Состав заказа</h3>
+            <h3 className="text-base font-bold text-text-primary mb-3">Состав заказа</h3>
             <div className="space-y-2">
               {order.items?.map((item) => (
-                <div key={item.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100">
+                <div key={item.id} className="flex items-center justify-between p-3 bg-bg-light rounded-lg border border-border">
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{item.name_snapshot}</p>
-                    <p className="text-xs text-gray-500">{item.qty} шт × {formatPrice(parseFloat(item.price_snapshot))}</p>
+                    <p className="text-sm font-medium text-text-primary">{item.name_snapshot}</p>
+                    <p className="text-xs text-text-secondary">{item.qty} шт × {formatPrice(parseFloat(item.price_snapshot))}</p>
                   </div>
-                  <p className="text-sm font-bold text-gray-900">
+                  <p className="text-sm font-bold text-text-primary">
                     {formatPrice(parseFloat(item.price_snapshot) * item.qty)}
                   </p>
                 </div>
@@ -282,10 +282,10 @@ function OrderDetailModal({
             </div>
           </div>
 
-          <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
+          <div className="bg-bg-light rounded-xl p-4 border border-border">
             <div className="flex items-center justify-between">
-              <span className="text-base font-bold text-gray-900">Итого:</span>
-              <span className="text-xl font-bold text-gray-900">
+              <span className="text-base font-bold text-text-primary">Итого:</span>
+              <span className="text-xl font-bold text-text-primary">
                 {formatPrice(parseFloat(order.total_preview))}
               </span>
             </div>
@@ -294,16 +294,16 @@ function OrderDetailModal({
           {order.fulfillment && <div className="rounded-xl border border-border p-4 text-text-primary"><p>{order.fulfillment === 'delivery' ? 'Доставка' : 'Самовывоз'}</p>{order.fulfillment === 'delivery' && <><p>{order.delivery_address}</p><p>Стоимость доставки: {formatPrice(Number(order.delivery_fee || 0))}</p></>}</div>}
           {order.comment && (
             <div>
-              <h3 className="text-base font-bold text-gray-900 mb-2">Комментарий</h3>
-              <p className="text-sm text-gray-600 bg-gray-50 p-4 rounded-lg border border-gray-200">
+              <h3 className="text-base font-bold text-text-primary mb-2">Комментарий</h3>
+              <p className="text-sm text-text-secondary bg-bg-light p-4 rounded-lg border border-border">
                 {order.comment}
               </p>
             </div>
           )}
 
           {/* Status Update */}
-          <div className="space-y-3 border-t border-gray-200 pt-6">
-            <h3 className="text-base font-bold text-gray-900">Обновить статус</h3>
+          <div className="space-y-3 border-t border-border pt-6">
+            <h3 className="text-base font-bold text-text-primary">Обновить статус</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {[
                 { value: 'NEW', label: 'Новая' },
@@ -319,8 +319,8 @@ function OrderDetailModal({
                   disabled={updatingStatus === order.id}
                   className={`px-4 py-3 rounded-lg text-sm font-medium transition-all border-2 ${
                     order.status === status.value
-                      ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white'
-                      : 'border-gray-300 hover:border-gray-400 text-gray-700 bg-white'
+                      ? 'border-accent bg-accent text-text-inverse'
+                      : 'border-border hover:border-border-strong text-text-primary bg-surface'
                   } disabled:opacity-50 disabled:cursor-not-allowed`}
                 >
                   {updatingStatus === order.id ? '...' : status.label}
@@ -329,8 +329,8 @@ function OrderDetailModal({
             </div>
           </div>
 
-          <div className="flex gap-3 pt-6 border-t border-gray-200">
-            <button onClick={onClose} className="flex-1 px-6 py-3 rounded-lg font-semibold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer border border-gray-300 bg-white">
+          <div className="flex gap-3 pt-6 border-t border-border">
+            <button onClick={onClose} className="flex-1 px-6 py-3 rounded-lg font-semibold text-text-primary hover:bg-bg-light transition-colors cursor-pointer border border-border bg-surface">
               Закрыть
             </button>
           </div>

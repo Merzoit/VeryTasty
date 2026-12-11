@@ -9,6 +9,8 @@ class DeliveryZone(models.Model):
     name_key = models.CharField(max_length=180, editable=False)
     kind = models.CharField('Тип', max_length=10, choices=KIND_CHOICES, default='locality')
     fee = models.DecimalField('Стоимость доставки', max_digits=10, decimal_places=2)
+    tiers = models.JSONField('Тарифы по сумме корзины', default=list, blank=True, db_default=[])
+    free_from = models.DecimalField('Бесплатно от', max_digits=10, decimal_places=2, null=True, blank=True)
     is_active = models.BooleanField('Доставка доступна', default=False)
 
     class Meta:

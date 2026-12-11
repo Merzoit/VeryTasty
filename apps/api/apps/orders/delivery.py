@@ -13,6 +13,26 @@ class DeliveryTierSerializer(serializers.Serializer):
     fee = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
 
 
+def validate_delivery_tiers(value):
+    if len(value) > 30:
+        raise serializers.ValidationError('Допустимо не более 30 диапазонов.')
+    amounts = [tier['from_amount'] for tier in value]
+    if amounts and (amounts[0] != 0 or any(a >= b for a, b in zip(amounts, amounts[1:]))):
+        raise serializers.ValidationError('Первый диапазон начинается с 0. Далее суммы должны строго возрастать.')
+    return [{key: str(amount) for key, amount in tier.items()} for tier in value]
+
+
+def calculate_zone_fee(zone, subtotal):
+    if zone.free_from is not None and subtotal >= zone.free_from:
+        return Decimal('0.00')
+    fee = Decimal(str(zone.fee))
+    for tier in zone.tiers:
+        if subtotal < Decimal(tier['from_amount']):
+            break
+        fee = Decimal(tier['fee'])
+    return fee
+
+
 class DeliverySettingsSerializer(serializers.ModelSerializer):
     tiers = DeliveryTierSerializer(many=True)
     base_fee = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
@@ -23,12 +43,7 @@ class DeliverySettingsSerializer(serializers.ModelSerializer):
         fields = ['base_fee', 'free_from', 'tiers']
 
     def validate_tiers(self, value):
-        if len(value) > 30:
-            raise serializers.ValidationError('Допустимо не более 30 диапазонов.')
-        amounts = [tier['from_amount'] for tier in value]
-        if amounts and (amounts[0] != 0 or any(a >= b for a, b in zip(amounts, amounts[1:]))):
-            raise serializers.ValidationError('Первый диапазон начинается с 0. Далее суммы должны строго возрастать.')
-        return [{key: str(amount) for key, amount in tier.items()} for tier in value]
+        return validate_delivery_tiers(value)
 
     def validate(self, value):
         threshold = value.get('free_from')

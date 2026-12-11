@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import permissions, serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
@@ -6,7 +8,8 @@ from rest_framework.throttling import AnonRateThrottle
 
 from apps.auth.admin_auth import get_staff_admin
 from .models import DeliveryZone
-from .address_lookup import suggest_addresses, confirm_address
+from .address_lookup import suggest_addresses, confirm_address, read_confirmed_address
+from .delivery import DeliveryTierSerializer, validate_delivery_tiers, calculate_zone_fee
 
 
 class AddressThrottle(AnonRateThrottle):
@@ -59,12 +62,21 @@ def address_suggestions(request):
 @permission_classes([permissions.AllowAny])
 @throttle_classes([AddressThrottle])
 def quote_delivery(request):
-    token = serializers.CharField(max_length=4000).run_validation(request.data.get('suggestion_token'))
-    address = confirm_address(token)
+    from .services import preview_order_subtotal
+
+    subtotal = preview_order_subtotal(request.data.get('items', []), request.data.get('promotion_id'))
+    if request.data.get('address_token'):
+        token = request.data['address_token']
+        address = read_confirmed_address(token)
+        address['address_token'] = token
+    else:
+        token = serializers.CharField(max_length=4000).run_validation(request.data.get('suggestion_token'))
+        address = confirm_address(token)
     zone = resolve_delivery_zone(address)
     response = Response({
         'address': address['address'], 'address_token': address['address_token'],
-        'available': zone is not None, 'fee': str(zone.fee) if zone else None,
+        'available': zone is not None, 'fee': str(calculate_zone_fee(zone, subtotal)) if zone else None,
+        'subtotal': str(subtotal),
         'zone_name': zone.name if zone else None,
         'message': '' if zone else 'К сожалению, мы не доставляем в эту зону. Вы можете выбрать самовывоз.',
     })
@@ -74,13 +86,22 @@ def quote_delivery(request):
 
 class DeliveryZoneSerializer(serializers.ModelSerializer):
     fee = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
+    tiers = DeliveryTierSerializer(many=True, required=False)
+    free_from = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, allow_null=True, required=False)
+
+    def validate_tiers(self, value):
+        return validate_delivery_tiers(value)
 
     class Meta:
         model = DeliveryZone
-        fields = ['id', 'name', 'kind', 'fee', 'is_active']
+        fields = ['id', 'name', 'kind', 'fee', 'is_active', 'tiers', 'free_from']
         validators = []
 
     def validate(self, attrs):
+        tiers = attrs.get('tiers', self.instance.tiers if self.instance else [])
+        threshold = attrs.get('free_from', self.instance.free_from if self.instance else None)
+        if threshold is not None and any(Decimal(tier['from_amount']) >= threshold for tier in tiers):
+            raise serializers.ValidationError({'free_from': 'Порог бесплатной доставки должен быть выше начала последнего диапазона.'})
         name = attrs.get('name', self.instance.name if self.instance else '').strip()
         kind = attrs.get('kind', self.instance.kind if self.instance else 'locality')
         if kind == 'locality' and DeliveryZone.normalize_name(name) == 'москва':

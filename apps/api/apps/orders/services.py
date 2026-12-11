@@ -24,6 +24,27 @@ def _parse_points(value):
     return max(Decimal('0'), points)
 
 
+def get_order_promotion(promotion_id):
+    from apps.promotions.models import Promotion
+
+    if not promotion_id:
+        return None
+    promotion_id = serializers.IntegerField(min_value=1).run_validation(promotion_id)
+    now = timezone.localtime()
+    promotion = Promotion.objects.filter(id=promotion_id, status='active').exclude(promotion_type='advert').first()
+    if promotion and promotion.start_at and promotion.end_at and promotion.start_at <= now and timezone.localtime(promotion.end_at).date() >= now.date():
+        return promotion
+    return None
+
+
+def preview_order_subtotal(items_data, promotion_id=None):
+    serializer = RequestCreateSerializer(data={'items': items_data}, context={'user': None})
+    serializer.is_valid(raise_exception=True)
+    total = sum((item['menu_item'].price * item['qty'] for item in serializer.validated_data['items']), Decimal('0'))
+    promotion = get_order_promotion(promotion_id)
+    return _apply_promotion(total, promotion) if promotion else total
+
+
 @transaction.atomic
 def create_request(
     user,
@@ -43,8 +64,6 @@ def create_request(
     """
     Создаёт новую заявку от пользователя.
     """
-    from apps.promotions.models import Promotion
-
     if fulfillment not in ('pickup', 'delivery'):
         raise ValidationError({'fulfillment': 'Выберите доставку или самовывоз.'})
     if not isinstance(delivery_address, str) or len(delivery_address.strip()) > 500:
@@ -63,14 +82,9 @@ def create_request(
     if guest_phone:
         extra_lines.append(f'Телефон: {guest_phone}')
 
-    promotion = None
-    if promotion_id:
-        now = timezone.localtime()
-        promotion = Promotion.objects.filter(id=promotion_id, status='active').exclude(promotion_type='advert').first()
-        if promotion and promotion.start_at and promotion.end_at and promotion.start_at <= now and timezone.localtime(promotion.end_at).date() >= now.date():
-            extra_lines.append(f'Акция: {promotion.title}')
-        else:
-            promotion = None
+    promotion = get_order_promotion(promotion_id)
+    if promotion:
+        extra_lines.append(f'Акция: {promotion.title}')
 
     if extra_lines:
         prefix = '\n'.join(extra_lines)
@@ -100,7 +114,8 @@ def create_request(
             raise ValidationError({'delivery_address': 'Мы не доставляем в эту зону. Выберите самовывоз.'})
         order.delivery_address = confirmed['address']
         order.delivery_zone_name = zone.name
-        order.delivery_fee = zone.fee
+        from .delivery import calculate_zone_fee
+        order.delivery_fee = calculate_zone_fee(zone, order.total_preview)
     if expected_delivery_fee is not None:
         try:
             quoted_fee = Decimal(str(expected_delivery_fee))

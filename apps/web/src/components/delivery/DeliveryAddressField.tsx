@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { AddressSuggestion, DeliveryQuote, quoteDeliveryAddress, suggestDeliveryAddresses } from '@/lib/delivery';
+import { AddressSuggestion, DeliveryCart, DeliveryQuote, quoteDeliveryAddress, suggestDeliveryAddresses } from '@/lib/delivery';
 import { formatPrice } from '@/lib/utils';
 
-export default function DeliveryAddressField({ value, quote, onChange, onQuoteChange }: {
+export default function DeliveryAddressField({ value, quote, cart, recalculating = false, onChange, onQuoteChange }: {
   value: string;
   quote: DeliveryQuote | null;
+  cart: DeliveryCart;
+  recalculating?: boolean;
   onChange: (value: string) => void;
   onQuoteChange: (value: DeliveryQuote | null) => void;
 }) {
@@ -46,9 +48,9 @@ export default function DeliveryAddressField({ value, quote, onChange, onQuoteCh
     selection.current = item.value; onChange(item.value); onQuoteChange(null);
     setSuggestions([]); setChecking(true); setLoading(false); setSearched(false); setError('');
     try {
-      const result = await quoteDeliveryAddress(item.suggestion_token, controller.signal);
+      const result = await quoteDeliveryAddress({ suggestion_token: item.suggestion_token, ...cart }, controller.signal);
       if (current !== version.current || controller.signal.aborted) return;
-      selection.current = result.address; onChange(result.address); onQuoteChange(result);
+      selection.current = result.address; onChange(result.address); onQuoteChange({ ...result, cart_key: JSON.stringify(cart) });
     } catch (error) {
       if (current === version.current && !controller.signal.aborted) setError(error instanceof Error ? error.message : 'Не удалось проверить доставку.');
     } finally { if (current === version.current) setChecking(false); }
@@ -69,7 +71,7 @@ export default function DeliveryAddressField({ value, quote, onChange, onQuoteCh
         {suggestions.map((item) => <li key={item.suggestion_token}><button type="button" className="w-full px-4 py-3 text-left text-text-primary hover:bg-bg-light focus:bg-bg-light" onClick={() => void select(item)}>{item.value}</button></li>)}
       </ul>}
       <div id={`${listId}-status`} aria-live="polite" className="text-sm">
-        {loading || checking ? <p className="text-text-secondary">{checking ? 'Проверяем зону доставки…' : 'Ищем адрес…'}</p>
+        {loading || checking || recalculating ? <p className="text-text-secondary">{recalculating ? 'Пересчитываем доставку…' : checking ? 'Проверяем зону доставки…' : 'Ищем адрес…'}</p>
           : error ? <p role="alert" className="text-error">{error}</p>
           : quote ? quote.available ? <p className="text-success">{quote.zone_name}: {Number(quote.fee) === 0 ? 'доставка бесплатно' : `доставка ${formatPrice(Number(quote.fee))}`}</p> : <p className="text-error">{quote.message}</p>
           : <p className="text-text-secondary">{searched ? 'Адрес не найден. Уточните город, улицу и дом.' : 'Выберите точный адрес из подсказок, чтобы узнать стоимость доставки.'}</p>}

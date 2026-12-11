@@ -12,6 +12,13 @@ export interface DeliveryQuote {
   fee: string | null;
   zone_name: string | null;
   message: string;
+  subtotal: string;
+  cart_key?: string;
+}
+
+export interface DeliveryCart {
+  items: { menu_item: number; qty: number }[];
+  promotion_id: number | null;
 }
 
 export function suggestDeliveryAddresses(query: string, signal?: AbortSignal) {
@@ -20,9 +27,9 @@ export function suggestDeliveryAddresses(query: string, signal?: AbortSignal) {
   });
 }
 
-export function quoteDeliveryAddress(suggestion_token: string, signal?: AbortSignal) {
+export function quoteDeliveryAddress(data: DeliveryCart & { suggestion_token?: string; address_token?: string }, signal?: AbortSignal) {
   return apiRequest<DeliveryQuote>('/orders/delivery/quote/', {
-    method: 'POST', body: JSON.stringify({ suggestion_token }), signal,
+    method: 'POST', body: JSON.stringify(data), signal,
   });
 }
 
@@ -32,6 +39,8 @@ export interface DeliveryZone {
   kind: 'locality' | 'district';
   fee: string;
   is_active: boolean;
+  tiers: { from_amount: string; fee: string }[];
+  free_from: string | null;
 }
 
 function adminHeaders() {

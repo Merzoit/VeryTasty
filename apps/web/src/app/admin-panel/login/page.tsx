@@ -76,7 +76,7 @@ export default function AdminPanelLoginPage() {
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <svg className="h-5 w-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
                 </div>
@@ -84,7 +84,7 @@ export default function AdminPanelLoginPage() {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 bg-[#1A1A1A] border border-[#444444] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#333333] focus:border-transparent transition-all"
+                  className="w-full pl-11 pr-4 py-3 bg-[#1A1A1A] border border-[#444444] rounded-xl text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#D9CFC2] focus:border-transparent transition-all"
                   placeholder="Введите ваш логин"
                   required
                   autoComplete="username"
@@ -98,7 +98,7 @@ export default function AdminPanelLoginPage() {
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <svg className="h-5 w-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                   </svg>
                 </div>
@@ -106,7 +106,7 @@ export default function AdminPanelLoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-11 pr-12 py-3 bg-[#1A1A1A] border border-[#444444] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#333333] focus:border-transparent transition-all"
+                  className="w-full pl-11 pr-12 py-3 bg-[#1A1A1A] border border-[#444444] rounded-xl text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#D9CFC2] focus:border-transparent transition-all"
                   placeholder="Введите пароль"
                   required
                   autoComplete="current-password"
@@ -114,7 +114,7 @@ export default function AdminPanelLoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-500 hover:text-gray-300 transition-colors"
+                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-300 transition-colors"
                 >
                   {showPassword ? (
                     <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -163,7 +163,7 @@ export default function AdminPanelLoginPage() {
         </div>
 
         {/* Help text */}
-        <p className="text-center text-gray-500 text-xs mt-6">
+        <p className="text-center text-gray-400 text-xs mt-6">
           Доступ только для сотрудников ресторана
         </p>
       </div>

@@ -36,12 +36,12 @@ export default function AdminPanelDashboard() {
 
   const getStatusConfig = (status: string) => {
     const configs: Record<string, { label: string; className: string }> = {
-      NEW: { label: 'Новая', className: 'bg-blue-500/10 text-blue-600' },
-      CONFIRMED: { label: 'Подтверждена', className: 'bg-amber-500/10 text-amber-600' },
+      NEW: { label: 'Новая', className: 'bg-blue-500/10 text-blue-700 dark:text-blue-300' },
+      CONFIRMED: { label: 'Подтверждена', className: 'bg-amber-500/10 text-amber-800 dark:text-amber-300' },
       PREPARING: { label: 'Готовится', className: 'bg-accent/10 text-accent' },
       READY: { label: 'Готова', className: 'bg-bg-light text-success' },
-      COMPLETED: { label: 'Завершена', className: 'bg-gray-500/10 text-gray-600' },
-      CANCELLED: { label: 'Отменена', className: 'bg-red-500/10 text-red-600' },
+      COMPLETED: { label: 'Завершена', className: 'bg-bg-light text-text-secondary' },
+      CANCELLED: { label: 'Отменена', className: 'bg-red-500/10 text-red-700 dark:text-red-300' },
     };
     return configs[status] || configs.NEW;
   };
